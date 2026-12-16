@@ -20,8 +20,13 @@ class Page(HTMLParser):
         self.mains = 0
         self.h1 = 0
         self.lang = None
+        self.inline_handlers = []
+        self.print_buttons = 0
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        self.inline_handlers.extend(key for key in a if key.lower().startswith('on'))
+        if tag == 'button' and 'data-print-policy' in a:
+            self.print_buttons += 1
         if tag == "html":
             self.lang = a.get("lang")
         if tag == "main":
@@ -46,6 +51,8 @@ def main():
         parser = Page()
         parser.feed(file.read_text(encoding="utf-8"))
         pages[file.resolve()] = parser
+        if parser.inline_handlers:
+            problems.append(f"{file.name}: inline event handlers: {parser.inline_handlers}")
         if parser.lang != "en":
             problems.append(f"{file.name}: missing lang=en")
         if parser.mains != 1:
@@ -75,9 +82,11 @@ def main():
                 problems.append(f"{file.name}: missing fragment: {url}")
 
     # Legal/policy pages must not advertise missing downloads.
-    for name in ("privacy.html", "terms.html"):
+    for name in ("coaching-agreement.html", "liability-waiver.html", "recording-consent.html",
+                 "crisis-policy.html", "cancellation-policy.html", "electronic-signature.html",
+                 "first-session.html", "privacy.html", "terms.html"):
         content = (ROOT / name).read_text(encoding="utf-8")
-        if 'onclick="window.print()"' not in content or "Save / Download as PDF" not in content:
+        if pages[(ROOT / name).resolve()].print_buttons != 1 or "Save / Download as PDF" not in content:
             problems.append(f"{name}: printable policy action missing")
         if "assets/docs/thorns2roses-" in content:
             problems.append(f"{name}: obsolete PDF link remains")
