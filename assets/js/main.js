@@ -48,3 +48,8 @@ if ('IntersectionObserver' in window) {
 } else {
   reveals.forEach((item) => item.classList.add('revealed'));
 }
+
+// Keep the native button activation and print stylesheet; no inline event handler.
+document.querySelectorAll('button[data-print-policy]').forEach((button) => {
+  button.addEventListener('click', () => window.print());
+});
